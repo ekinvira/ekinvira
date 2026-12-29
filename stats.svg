@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="216" viewBox="0 0 420 216">
+<rect width="420" height="216" rx="14" fill="#191a2c"/>
+<g font-family="DejaVu Sans, sans-serif" font-size="15" fill="#d4dcff">
+<text x="22" y="34" font-size="19" font-weight="bold" fill="#c5a2ff">GitHub stats</text>
+<circle cx="27" cy="62" r="5" fill="#bc92ff"/>
+<text x="43" y="67">Public repositories</text>
+<text x="396" y="67" text-anchor="end" font-weight="bold">3</text>
+<circle cx="27" cy="89" r="5" fill="#75b7ff"/>
+<text x="43" y="94">Original repositories</text>
+<text x="396" y="94" text-anchor="end" font-weight="bold">3</text>
+<circle cx="27" cy="116" r="5" fill="#68e2d4"/>
+<text x="43" y="121">Stars earned</text>
+<text x="396" y="121" text-anchor="end" font-weight="bold">0</text>
+<circle cx="27" cy="143" r="5" fill="#ff94bc"/>
+<text x="43" y="148">Forks received</text>
+<text x="396" y="148" text-anchor="end" font-weight="bold">0</text>
+<circle cx="27" cy="170" r="5" fill="#ffcf79"/>
+<text x="43" y="175">Followers</text>
+<text x="396" y="175" text-anchor="end" font-weight="bold">8</text>
+</g></svg>
