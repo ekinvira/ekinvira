@@ -88,7 +88,7 @@ mindset: Never stop learning. Never stop creating.
 <div align="center">
 
 <img width="49%" alt="Public GitHub statistics" src="https://raw.githubusercontent.com/ekinvira/ekinvira/profile-cards/stats.svg" />
-<img width="49%" alt="Top languages by bytes in public non-fork repositories" src="https://raw.githubusercontent.com/ekinvira/ekinvira/profile-cards/languages.svg" />
+<img width="49%" alt="Top eight languages by code size across included non-fork repositories" src="https://raw.githubusercontent.com/ekinvira/ekinvira/profile-cards/languages.svg" />
 
 <img width="80%" src="https://streak-stats.demolab.com?user=ekinvira&theme=tokyonight&hide_border=true" />
 
