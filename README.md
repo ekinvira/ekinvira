@@ -63,7 +63,7 @@ mindset: Never stop learning. Never stop creating.
 
 | Project | Description | Technologies |
 |---|---|---|
-| [Sterilization Management] | Healthcare sterilization management interface | React, Tailwind |
+| Sterilization Management | Healthcare sterilization management interface | React, Tailwind |
 | VR Finance App | Financial management, inventory and reporting | C#, WPF, EF Core |
 | YouTube Automation | AI-powered automated content production | Python, Gemini, FFmpeg |
 | DreamMind | AI-powered dream analysis application | Flutter, FastAPI, NLP |
