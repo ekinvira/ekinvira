@@ -13,6 +13,8 @@
 
 ## 👩‍💻 About Me
 
+<img align="right" src="./assets/dancer.gif" width="230" alt="Ekin dancing" />
+
 ```yaml
 name: Ekin Vira
 role: Full Stack Software Developer
