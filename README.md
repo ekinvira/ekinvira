@@ -14,6 +14,7 @@
 ## 👩‍💻 About Me
 
 <img align="right" src="./assets/dancer-v2.gif" width="230" alt="Ekin dancing" />
+
 ```yaml
 name: Ekin Vira
 role: Full Stack Software Developer
@@ -33,6 +34,8 @@ mindset: Never stop learning. Never stop creating.
 ```
 
 > Building software by day, learning choreography by night.
+
+---
 
 <!-- DANCE ANIMATION START -->
 <!-- Custom pixel dancer will be added here -->
