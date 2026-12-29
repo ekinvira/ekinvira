@@ -1,0 +1,91 @@
+name: Refresh profile analytics
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/profile-analytics.yml']
+permissions:
+  contents: write
+concurrency: profile-analytics
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Build cards from public GitHub data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from collections import Counter
+          from html import escape
+          from pathlib import Path
+
+          owner = os.environ["GITHUB_REPOSITORY_OWNER"]
+          def get(path):
+              req = urllib.request.Request("https://api.github.com/" + path, headers={
+                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "User-Agent": "profile-analytics"})
+              with urllib.request.urlopen(req, timeout=25) as response:
+                  return json.load(response)
+
+          user = get("users/" + owner)
+          repos = []
+          page = 1
+          while True:
+              batch = get(f"users/{owner}/repos?type=owner&per_page=100&page={page}")
+              repos.extend(r for r in batch if not r["private"] and not r["fork"])
+              if len(batch) < 100:
+                  break
+              page += 1
+          languages = Counter()
+          for repo in repos:
+              languages.update(get("repos/" + repo["full_name"] + "/languages"))
+          if not languages:
+              raise ValueError("No language data, keeping previous cards")
+
+          def card(name, title, rows):
+              svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="420" height="216" viewBox="0 0 420 216">',
+                     '<rect width="420" height="216" rx="14" fill="#191a2c"/>',
+                     '<g font-family="DejaVu Sans, sans-serif" font-size="15" fill="#d4dcff">',
+                     f'<text x="22" y="34" font-size="19" font-weight="bold" fill="#c5a2ff">{title}</text>']
+              colors = ['#bc92ff','#75b7ff','#68e2d4','#ff94bc','#ffcf79']
+              for i, (label, value) in enumerate(rows):
+                  y = 67 + 27*i
+                  svg.append(f'<circle cx="27" cy="{y-5}" r="5" fill="{colors[i]}"/>')
+                  svg.append(f'<text x="43" y="{y}">{escape(label[:28])}</text>')
+                  svg.append(f'<text x="396" y="{y}" text-anchor="end" font-weight="bold">{value}</text>')
+              svg.append('</g></svg>')
+              Path(name + ".svg").write_text("\n".join(svg), encoding="utf-8")
+
+          card("stats", "GitHub stats", [
+              ("Public repositories", user["public_repos"]),
+              ("Original repositories", len(repos)),
+              ("Stars earned", sum(r["stargazers_count"] for r in repos)),
+              ("Forks received", sum(r["forks_count"] for r in repos)),
+              ("Followers", user["followers"])])
+          total = sum(languages.values())
+          card("languages", "Top languages by code size",
+               [(lang, f"{size/total:.1%}") for lang, size in languages.most_common(5)])
+          PY
+      - name: Publish changed cards to the profile-cards branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git init -b profile-cards cards
+          cd cards
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          if git ls-remote --exit-code origin refs/heads/profile-cards; then
+            git fetch --depth=1 origin refs/heads/profile-cards
+            git reset --hard FETCH_HEAD
+          fi
+          cp ../stats.svg ../languages.svg .
+          git add stats.svg languages.svg
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public profile cards'
+            git push origin HEAD:refs/heads/profile-cards
+          fi
