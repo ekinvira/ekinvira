@@ -14,9 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Build cards from public GitHub data
+      - name: Build public stats and aggregate language shares
         env:
           GH_TOKEN: ${{ github.token }}
+          PROFILE_TOKEN: ${{ secrets.PROFILE_TOKEN }}
         run: |
           python3 - <<'PY'
           import json, os, urllib.request
@@ -25,9 +26,9 @@ jobs:
           from pathlib import Path
 
           owner = os.environ["GITHUB_REPOSITORY_OWNER"]
-          def get(path):
+          def get(path, token='GH_TOKEN'):
               req = urllib.request.Request("https://api.github.com/" + path, headers={
-                  "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                  "Authorization": "Bearer " + os.environ[token],
                   "User-Agent": "profile-analytics"})
               with urllib.request.urlopen(req, timeout=25) as response:
                   return json.load(response)
@@ -41,20 +42,43 @@ jobs:
               if len(batch) < 100:
                   break
               page += 1
-          languages = Counter()
-          for repo in repos:
-              languages.update(get("repos/" + repo["full_name"] + "/languages"))
+          def aggregate():
+              selected = list(repos)
+              token = "GH_TOKEN"
+              if os.environ.get("PROFILE_TOKEN"):
+                  token = "PROFILE_TOKEN"
+                  page = 1
+                  private = []
+                  while True:
+                      batch = get(f"user/repos?affiliation=owner&visibility=private&per_page=100&page={page}", token)
+                      private.extend(r for r in batch if r["private"] and not r["fork"]
+                                     and r["owner"]["login"].lower() == owner.lower())
+                      if len(batch) < 100:
+                          break
+                      page += 1
+                  if not private:
+                      raise ValueError("No accessible private repositories")
+                  selected.extend(private)
+              counts = Counter()
+              for repo in selected:
+                  counts.update(get("repos/" + repo["full_name"] + "/languages", token))
+              return counts
+
+          try:
+              languages = aggregate()
+          except Exception:
+              raise SystemExit("Language refresh failed. Check PROFILE_TOKEN access and API limits. Previous cards retained.") from None
           if not languages:
               raise ValueError("No language data, keeping previous cards")
 
           def card(name, title, rows):
-              svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="420" height="216" viewBox="0 0 420 216">',
-                     '<rect width="420" height="216" rx="14" fill="#191a2c"/>',
+              svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="420" height="262" viewBox="0 0 420 262">',
+                     '<rect width="420" height="262" rx="14" fill="#191a2c"/>',
                      '<g font-family="DejaVu Sans, sans-serif" font-size="15" fill="#d4dcff">',
                      f'<text x="22" y="34" font-size="19" font-weight="bold" fill="#c5a2ff">{title}</text>']
-              colors = ['#bc92ff','#75b7ff','#68e2d4','#ff94bc','#ffcf79']
+              colors = ['#bc92ff','#75b7ff','#68e2d4','#ff94bc','#ffcf79','#ff996b','#91e497','#989cff']
               for i, (label, value) in enumerate(rows):
-                  y = 67 + 27*i
+                  y = 65 + (25 if name == "languages" else 40)*i
                   svg.append(f'<circle cx="27" cy="{y-5}" r="5" fill="{colors[i]}"/>')
                   svg.append(f'<text x="43" y="{y}">{escape(label[:28])}</text>')
                   svg.append(f'<text x="396" y="{y}" text-anchor="end" font-weight="bold">{value}</text>')
@@ -69,7 +93,7 @@ jobs:
               ("Followers", user["followers"])])
           total = sum(languages.values())
           card("languages", "Top languages by code size",
-               [(lang, f"{size/total:.1%}") for lang, size in languages.most_common(5)])
+               [(lang, f"{size/total:.2%}") for lang, size in languages.most_common(8)])
           PY
       - name: Publish changed cards to the profile-cards branch
         env:
@@ -86,6 +110,6 @@ jobs:
           cp ../stats.svg ../languages.svg .
           git add stats.svg languages.svg
           if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh public profile cards'
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Refresh profile cards'
             git push origin HEAD:refs/heads/profile-cards
           fi
